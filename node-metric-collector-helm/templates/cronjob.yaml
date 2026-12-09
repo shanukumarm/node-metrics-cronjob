@@ -3,20 +3,56 @@ kind: CronJob
 metadata:
   name: {{ .Release.Name }}-node-metrics-cronjob
   namespace: {{ .Values.namespace }}
+  labels:
+    app: node-metrics-collector
 spec:
   schedule: "{{ .Values.cron.schedule }}"
+  concurrencyPolicy: {{ .Values.cron.concurrencyPolicy }}
+  startingDeadlineSeconds: {{ .Values.cron.startingDeadlineSeconds }}
+  successfulJobsHistoryLimit: {{ .Values.cron.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.cron.failedJobsHistoryLimit }}
   jobTemplate:
     spec:
+      backoffLimit: {{ .Values.job.backoffLimit }}
+      activeDeadlineSeconds: {{ .Values.job.activeDeadlineSeconds }}
+      ttlSecondsAfterFinished: {{ .Values.job.ttlSecondsAfterFinished }}
       template:
+        metadata:
+          labels:
+            app: node-metrics-collector
         spec:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: node-metrics
               image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
               imagePullPolicy: {{ .Values.image.pullPolicy }}
+              env:
+                - name: NODE_EXPORTER_SERVICE
+                  value: {{ .Values.nodeExporterService | quote }}
+                - name: METRICS_DIR
+                  value: {{ .Values.metrics.mountPath | quote }}
+                - name: METRICS_RETENTION_DAYS
+                  value: {{ .Values.metrics.retentionDays | quote }}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
               volumeMounts:
                 - name: metrics-volume
-                  mountPath: {{ .Values.volumeMount.mountPath }}
-          restartPolicy: {{ .Values.restartPolicy }}
+                  mountPath: {{ .Values.metrics.mountPath }}
+          restartPolicy: OnFailure
           volumes:
             - name: metrics-volume
               persistentVolumeClaim:

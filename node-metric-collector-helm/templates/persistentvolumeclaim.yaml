@@ -5,7 +5,10 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   accessModes:
-    - {{ .Values.persistentVolumeClaim.accessMode }}
+    - {{ .Values.storage.accessMode }}
+  {{- with .Values.storage.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
   resources:
     requests:
-      storage: {{ .Values.persistentVolumeClaim.storage }}
+      storage: {{ .Values.storage.storage }}

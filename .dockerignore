@@ -1,0 +1,10 @@
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+tests/
+README.md
+CODEBASE_REVIEW_*.md
+node-exporter/
+node-metric-collector/
+node-metric-collector-helm/

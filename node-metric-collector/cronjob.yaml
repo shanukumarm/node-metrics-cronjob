@@ -3,19 +3,60 @@ kind: CronJob
 metadata:
   name: node-metrics-cronjob
   namespace: monitoring
+  labels:
+    app: node-metrics-collector
 spec:
-  schedule: "*/1 * * * *"   # Run every minute
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 30
       template:
+        metadata:
+          labels:
+            app: node-metrics-collector
         spec:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
           containers:
-          - name: node-metrics
-            image: shanukumarm/node-metric-collector:0.0.4
-            imagePullPolicy: IfNotPresent
-            volumeMounts:
-              - name: metrics-volume
-                mountPath: /metrics
+            - name: node-metrics
+              image: shanukumarm/node-metric-collector:0.0.5
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: NODE_EXPORTER_SERVICE
+                  value: node-exporter
+                - name: METRICS_DIR
+                  value: /metrics
+                - name: METRICS_RETENTION_DAYS
+                  value: "7"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: metrics-volume
+                  mountPath: /metrics
           restartPolicy: OnFailure
           volumes:
             - name: metrics-volume

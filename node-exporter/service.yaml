@@ -4,6 +4,7 @@ metadata:
   name: node-exporter
   namespace: monitoring
 spec:
+  clusterIP: None
   selector:
     app: node-exporter
   ports:

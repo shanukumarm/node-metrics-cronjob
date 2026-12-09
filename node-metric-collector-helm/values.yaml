@@ -1,23 +1,36 @@
-persistentVolume:
+storage:
   storage: 1Gi
   accessMode: ReadWriteOnce
-  path: /persistent/metrics/node
-
-persistentVolumeClaim:
-  storage: 1Gi
-  accessMode: ReadWriteOnce
+  storageClassName: ""
 
 cron:
   schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+job:
+  backoffLimit: 1
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 30
 
 image:
   repository: shanukumarm/node-metric-collector
-  tag: 0.0.4
+  tag: 0.0.5
   pullPolicy: IfNotPresent
 
-volumeMount:
+metrics:
   mountPath: /metrics
+  retentionDays: 7
 
-restartPolicy: OnFailure
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
 
 namespace: monitoring
+nodeExporterService: node-exporter.monitoring.svc.cluster.local

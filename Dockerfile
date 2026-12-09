@@ -1,21 +1,13 @@
-# Use a lightweight base image
-FROM alpine:3.19.1
+FROM python:3.12-alpine
 
-# Create a non-root user to run the application
-RUN adduser -D appuser
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Install curl
-RUN apk --no-cache add curl
+RUN addgroup -S -g 10001 appuser \
+    && adduser -S -D -H -u 10001 -G appuser appuser
 
-# Copy the bash script into the container
-COPY node_metric_collector.sh /node_metric_collector.sh
+WORKDIR /app
+COPY --chown=10001:10001 node_metric_collector.py ./node_metric_collector.py
 
-# Change ownership and permissions of the script
-RUN chown appuser:appuser /node_metric_collector.sh \
-    && chmod 755 /node_metric_collector.sh
-
-# Switch to the non-root user
-USER appuser
-
-# Run the script when the container starts
-CMD ["sh", "/node_metric_collector.sh"]
+USER 10001:10001
+ENTRYPOINT ["python", "/app/node_metric_collector.py"]
